@@ -1,180 +1,136 @@
-# CargoTrack
+# CargoTrack: AI-Intelligent Shipment Tracking
 
-A shipment tracking and logistics platform built as a Cloud Architecture Capstone Project.
+![CargoTrack Logo](https://img.shields.io/badge/CargoTrack-AI--Powered-blue?style=for-the-badge)
+![AWS](https://img.shields.io/badge/AWS-%23FF9900.svg?style=for-the-badge&logo=amazon-aws&logoColor=white)
+![Terraform](https://img.shields.io/badge/terraform-%235835CC.svg?style=for-the-badge&logo=terraform&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/kubernetes-%23326ce5.svg?style=for-the-badge&logo=kubernetes&logoColor=white)
 
-## Tech Stack
+CargoTrack is an enterprise-grade shipment tracking and logistics platform, enhanced with cutting-edge AI capabilities. Built as a Cloud Architecture Capstone Project, this platform leverages Amazon Bedrock and advanced machine learning services to provide intelligent routing, automated compliance checks, and a generative AI copilot.
 
+## 🚀 Key Features
+
+### 🤖 AI & Intelligent Features
+- **Shipment Intelligence Copilot**: An interactive AI assistant that provides risk explanations, compliance recommendations, and timeline insights. Powered by **Amazon Bedrock (Nova Lite)** for fast, cost-effective, and highly capable generative AI inferences.
+- **Intelligent Document Processing**: Automatically extracts critical logistics data from invoices, shipping labels, and customs documents using **Amazon Textract**.
+- **Automated Compliance Checks**: SQS and LLM-driven autonomous agents that evaluate shipments for sanctions, dangerous goods, and regulatory compliance.
+- **Route Intelligence Briefings**: Automatically generated AI briefings detailing potential weather, geopolitical, or logistical risks for specific routes.
+- **Logistics Knowledge Base**: Built-in RAG (Retrieval-Augmented Generation) specialized catalogs for HS codes, incoterms, sanctions, and route intelligence.
+
+### 📦 Core Logistics Features
+- Comprehensive shipment management (Create, view, edit, cancel).
+- Public tracking timeline with real-time status updates.
+- Secure document uploading and management.
+- CSV report generation for shipment history and summaries.
+- Role-based access control (Admin & User roles).
+
+---
+
+## 🛠️ Technology Stack & AWS Architecture
+
+The application is deployed on Amazon Web Services (AWS) using a modern, scalable, and cloud-native architecture.
+
+### AWS Services Utilized
+- **Compute & Orchestration**: Amazon EKS (Kubernetes), Amazon ECR, Application Load Balancer (ALB).
+- **AI & Machine Learning**: **Amazon Bedrock (Nova Lite)**, **Amazon Textract**.
+- **Database**: Amazon RDS (PostgreSQL), Amazon DynamoDB (Audit Logs).
+- **Storage**: Amazon S3 (Documents, Terraform State).
+- **Networking & Security**: Amazon VPC, CloudFront, AWS WAFv2, AWS KMS, Secrets Manager, IAM Roles for Service Accounts (IRSA).
+- **Event-Driven Architecture**: Amazon EventBridge, Amazon SQS, AWS Lambda.
+- **Monitoring & Observability**: Amazon CloudWatch, Amazon SNS.
+
+### Application Stack
 - **Frontend**: React, TypeScript, Vite, Tailwind CSS
-- **Backend**: Node.js, Express, TypeScript
-- **Database**: PostgreSQL with Prisma ORM
-- **Auth**: JWT
-- **Containerization**: Docker & Docker Compose
-- **API Docs**: Swagger
+- **Backend Services**: Node.js, Express, TypeScript, Prisma ORM
+- **CI/CD & GitOps**: ArgoCD, GitHub Actions
 
-## Quick Start
+---
 
-### Prerequisites
+## 🏗️ Infrastructure as Code (Terraform)
 
-- Docker and Docker Compose installed
+The entire AWS infrastructure is codified using **Terraform**. The architecture is highly modularized, ensuring reusability, security, and environment separation.
 
-### Run
+### Complete Terraform Structure
+
+```text
+cargotrack-infra/
+├── bootstrap/          # Sets up the remote backend (S3 for state, DynamoDB for locks)
+├── modules/            # Reusable infrastructure components
+│   ├── audit/          # DynamoDB table for audit logging
+│   ├── cdn/            # CloudFront distributions and WAFv2 WebACLs
+│   ├── compute/        # Auto Scaling Groups, EC2 configurations
+│   ├── database/       # RDS PostgreSQL instances, Secrets Manager
+│   ├── dns/            # Route53 zones and ACM certificates
+│   ├── ecr/            # Elastic Container Registry repositories
+│   ├── eks/            # EKS Cluster (v1.30) and Managed Node Groups
+│   ├── endpoints/      # VPC Endpoints (S3 Gateway, Interface Endpoints)
+│   ├── eventing/       # EventBridge bus, SQS queues, Lambda processors
+│   ├── irsa/           # IAM Roles for Service Accounts (OIDC integration)
+│   ├── monitoring/     # CloudWatch Alarms, Dashboards, and SNS Topics
+│   ├── networking/     # VPC, Subnets (Public/Private), NAT Gateways, Route Tables
+│   ├── security/       # Security Groups defining network boundaries
+│   └── storage/        # S3 buckets for application documents
+└── environments/       # Environment-specific deployments
+    ├── dev/            # Development environment configuration
+    └── prod/           # Production environment configuration
+```
+
+### Deployment Workflow
+1. **Bootstrap Backend**: `cd cargotrack-infra/bootstrap && terraform init && terraform apply`
+2. **Deploy Environment**: `cd cargotrack-infra/environments/dev && terraform init && terraform apply`
+
+*(For detailed EKS deployment instructions, please refer to the [EKS Deployment Guide](EKS_DEPLOYMENT_GUIDE.md)).*
+
+---
+
+## 🔄 GitOps & CI/CD (ArgoCD)
+
+Deployment to the Amazon EKS cluster is managed via **GitOps** using **ArgoCD**. This ensures our Kubernetes state is always synchronized with our Git repository.
+
+- **App-of-Apps Pattern**: We utilize an overarching root application (`gitops/apps/root-app.yaml`) that automatically cascades and manages all internal microservices and resources.
+- **Continuous Delivery**: Any changes merged into the repository's Kubernetes manifests (`k8s/` or `helm/`) are detected by ArgoCD, which automatically syncs and deploys the updates to the EKS cluster without manual intervention.
+
+### Setting up ArgoCD locally
+```bash
+kubectl apply -f gitops/apps/root-app.yaml
+```
+
+---
+
+## 🔌 Core API Endpoints
+
+### AI & Intelligence APIs
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/copilot/ask` | Chat with the Shipment Intelligence Copilot |
+| GET | `/api/briefing/:id` | Get AI route briefing for a shipment |
+| POST | `/api/compliance/trigger` | Trigger background AI compliance check |
+
+### Shipment & Document APIs
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/shipments` | List shipments (Auth required) |
+| POST | `/api/shipments` | Create a new shipment |
+| GET | `/api/tracking/:trackingNumber` | Public shipment tracking |
+| POST | `/api/documents/shipment/:id` | Upload shipment document (Triggers Textract) |
+
+---
+
+## 💻 Local Development
+
+To run the platform locally using Docker Compose:
 
 ```bash
 # 1. Clone the repository
-git clone <repo-url> && cd cargotracker-v2
+git clone <repo-url> && cd CargoTrack-AI-Intelligent-Shipment-Tracking
 
-# 2. Copy environment file (optional - defaults work out of the box)
+# 2. Configure Environment
 cp .env.example .env
 
 # 3. Start the application
 docker compose up -d --build
 ```
 
-### Access
-
-| Service | URL |
-|---------|-----|
-| Application | http://localhost |
-| API | http://localhost:4000 |
-| API Docs (Swagger) | http://localhost:4000/api/docs |
-| Health Check | http://localhost:4000/api/health |
-
-### Demo Credentials
-
-| Role | Email | Password |
-|------|-------|----------|
-| User | user@cargotrack.com | user123 |
-| Admin | admin@cargotrack.com | admin123 |
-
-## Features
-
-### User Features
-- Create, view, edit, and cancel shipments
-- Track shipments by tracking number (public - no login required)
-- Upload shipment documents (Invoice, Shipping Label, Proof of Delivery, Customs)
-- View tracking timeline with real-time status updates
-- Download shipment reports (CSV)
-- Profile management with avatar upload
-
-### Admin Features
-- View all shipments across the platform
-- Update shipment statuses
-- View shipment documents
-
-### Shipment Statuses
-```
-CREATED → PICKED_UP → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED
-                                                    → DELAYED
-                                                    → CANCELLED
-```
-
-### Tracking Numbers
-Auto-generated format: `CT-YYYY-XXXXXX` (e.g., `CT-2026-123456`)
-
-## Project Structure
-
-```
-cargotracker-v2/
-├── docker-compose.yml
-├── .env.example
-├── backend/
-│   ├── Dockerfile
-│   ├── prisma/
-│   │   ├── schema.prisma
-│   │   └── seed.ts
-│   └── src/
-│       ├── index.ts
-│       ├── config.ts
-│       ├── middleware/
-│       ├── routes/
-│       ├── providers/
-│       └── swagger.ts
-└── frontend/
-    ├── Dockerfile
-    ├── nginx.conf
-    └── src/
-        ├── App.tsx
-        ├── api.ts
-        ├── auth.tsx
-        ├── components/
-        └── pages/
-```
-
-## AWS Readiness
-
-The application uses provider abstractions for easy future AWS integration:
-
-| Provider | Current | Future |
-|----------|---------|--------|
-| Storage | LocalStorageProvider (disk) | S3StorageProvider |
-| Notifications | DatabaseNotificationProvider | SNSNotificationProvider |
-| Events | ConsoleLoggerEventPublisher | EventBridgePublisher |
-
-## API Endpoints
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | /api/auth/register | No | Register |
-| POST | /api/auth/login | No | Login |
-| GET | /api/auth/me | Yes | Get profile |
-| PUT | /api/auth/me | Yes | Update profile |
-| POST | /api/auth/me/avatar | Yes | Upload avatar |
-| GET | /api/shipments | Yes | List shipments |
-| POST | /api/shipments | Yes | Create shipment |
-| GET | /api/shipments/:id | Yes | Get shipment |
-| PUT | /api/shipments/:id | Yes | Update shipment |
-| DELETE | /api/shipments/:id | Yes | Cancel shipment |
-| GET | /api/tracking/:trackingNumber | No | Public tracking |
-| POST | /api/documents/shipment/:id | Yes | Upload document |
-| GET | /api/documents/shipment/:id | Yes | List documents |
-| GET | /api/documents/:id/download | Yes | Download document |
-| GET | /api/notifications | Yes | List notifications |
-| PUT | /api/notifications/:id/read | Yes | Mark as read |
-| GET | /api/reports/shipment-history | Yes | Download history CSV |
-| GET | /api/reports/shipment-summary | Yes | Download summary CSV |
-| GET | /api/admin/shipments | Admin | List all shipments |
-| PUT | /api/admin/shipments/:id/status | Admin | Update status |
-| GET | /api/admin/documents/:id | Admin | View documents |
-| GET | /api/health | No | Health check |
-
-## Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| POSTGRES_DB | cargotrack | Database name |
-| POSTGRES_USER | cargotrack | Database user |
-| POSTGRES_PASSWORD | cargotrack123 | Database password |
-| JWT_SECRET | (set in .env) | JWT signing secret |
-| JWT_EXPIRES_IN | 7d | JWT token expiry |
-| NODE_ENV | production | Node environment |
-| CORS_ORIGIN | * | CORS allowed origins |
-| APP_PORT | 80 | Frontend port |
-| API_PORT | 4000 | Backend port |
-| DB_PORT | 5432 | Database port |
-
-## Deployment to AWS EC2
-
-```bash
-# On your EC2 Ubuntu instance:
-
-# 1. Install Docker
-sudo apt update
-sudo apt install -y docker.io docker-compose-plugin
-
-# 2. Clone and configure
-git clone <repo-url> && cd cargotracker-v2
-cp .env.example .env
-# Edit .env with production values (especially JWT_SECRET)
-
-# 3. Run
-sudo docker compose up -d --build
-
-# 4. Verify
-curl http://localhost/api/health
-```
-
-## Stopping
-
+**Stopping Local Environment:**
 ```bash
 docker compose down          # Stop containers
 docker compose down -v       # Stop and remove volumes (data loss!)
